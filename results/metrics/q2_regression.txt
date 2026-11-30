@@ -1,0 +1,40 @@
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:     log_billets_vendus   R-squared:                       0.699
+Model:                            OLS   Adj. R-squared:                  0.644
+Method:                 Least Squares   F-statistic:                     15.80
+Date:                Mon, 30 Nov 2026   Prob (F-statistic):           3.06e-17
+Time:                        11:03:20   Log-Likelihood:                 27.429
+No. Observations:                  92   AIC:                            -24.86
+Df Residuals:                      77   BIC:                             12.97
+Df Model:                          14                                         
+Covariance Type:                  HC3                                         
+==========================================================================================
+                             coef    std err          z      P>|z|      [0.025      0.975]
+------------------------------------------------------------------------------------------
+Intercept                  5.8181      0.733      7.937      0.000       4.381       7.255
+C(genre)[T.humour]         0.0855      0.099      0.868      0.386      -0.108       0.279
+C(genre)[T.rap]           -0.1520      0.072     -2.109      0.035      -0.293      -0.011
+C(genre)[T.rock]          -0.0468      0.069     -0.675      0.500      -0.183       0.089
+C(genre)[T.spectacle]      0.0284      0.093      0.306      0.760      -0.154       0.210
+C(genre)[T.sport]         -0.0083      0.071     -0.117      0.907      -0.147       0.131
+C(jour_semaine)[T.jeu]    -0.0215      0.093     -0.232      0.816      -0.203       0.160
+C(jour_semaine)[T.lun]     0.0326      0.057      0.567      0.571      -0.080       0.145
+C(jour_semaine)[T.mar]    -0.1185      0.066     -1.798      0.072      -0.248       0.011
+C(jour_semaine)[T.mer]    -0.0251      0.102     -0.246      0.805      -0.225       0.174
+C(jour_semaine)[T.sam]    -0.1513      0.096     -1.584      0.113      -0.339       0.036
+C(jour_semaine)[T.ven]    -0.0102      0.068     -0.150      0.880      -0.143       0.122
+log_prix_moyen_eur        -0.1638      0.051     -3.184      0.001      -0.265      -0.063
+log_capacite               0.3537      0.071      5.014      0.000       0.215       0.492
+notoriete_artiste          0.0065      0.001      8.546      0.000       0.005       0.008
+==============================================================================
+Omnibus:                        4.270   Durbin-Watson:                   2.040
+Prob(Omnibus):                  0.118   Jarque-Bera (JB):                3.549
+Skew:                          -0.408   Prob(JB):                        0.170
+Kurtosis:                       3.508   Cond. No.                     1.66e+03
+==============================================================================
+
+Notes:
+[1] Standard Errors are heteroscedasticity robust (HC3)
+[2] The condition number is large, 1.66e+03. This might indicate that there are
+strong multicollinearity or other numerical problems.
