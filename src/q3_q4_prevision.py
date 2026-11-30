@@ -1,241 +1,151 @@
-from pathlib import Path
-
-import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import make_pipeline
-from sklearn.linear_model import Ridge
-from sklearn.metrics import (
-    mean_absolute_error,
-    mean_squared_error,
-    r2_score
-)
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-ROOT = Path(__file__).resolve().parents[1]
-METRICS = ROOT / "results/metrics"
-FIGURES = ROOT / "results/figures"
+# 1. Charger et regarder (TP regression, etape 1).
+# Le fichier prepare est commun au groupe. Executer depuis la racine du depot.
+df = pd.read_csv("data/processed/evenements_clean.csv")
+print("Dimensions initiales :", df.shape)
 
-df = pd.read_csv(
-    ROOT / "data/processed/evenements_clean.csv"
-)
-
+# Exclure les lignes dont la cible ou une variable utile est inconnue.
+# Ne pas remplacer les ventes manquantes par zero.
+colonnes = ["capacite", "notoriete_artiste"]
+df = df.dropna(subset=colonnes + ["billets_vendus", "date", "genre"]).copy()
 df["date"] = pd.to_datetime(df["date"])
+df = df.sort_values("date")
+print("Evenements complets :", len(df))
+print(df[colonnes + ["billets_vendus"]].describe())
 
-df = df.dropna(
-    subset=["billets_vendus"]
-).sort_values("date")
+# 2. Separer avant d'apprendre (TP regression, etape 6).
+# Adaptation metier : derniers 30 % en test, sans melange.
+# Les ventes des trois mois precedant le premier test sont inconnues
+# a sa date de prevision : elles ne servent pas a l'apprentissage.
+train, test = train_test_split(df, test_size=0.3, shuffle=False)
+date_limite = test["date"].min() - pd.DateOffset(months=3)
+train = train[train["date"] < date_limite]
+print("Apprentissage :", len(train))
+print("Test :", len(test))
+print("Ecart temporel :", len(df) - len(train) - len(test))
+print("Date limite :", date_limite.date())
 
-numeriques = [
-    "capacite",
-    "prix_moyen_eur",
-    "notoriete_artiste"
-]
+X_tr = train[colonnes]
+X_te = test[colonnes]
+y_tr = train["billets_vendus"]
+y_te = test["billets_vendus"]
 
-categorielles = [
-    "genre",
-    "jour_semaine"
-]
+# Observer les relations sur l'apprentissage avant de lancer le modele.
+for colonne in colonnes:
+    plt.figure()
+    plt.scatter(X_tr[colonne], y_tr)
+    plt.xlabel(colonne)
+    plt.ylabel("Billets vendus")
+    plt.title("Q3 - Exploration : " + colonne)
+    plt.tight_layout()
+    plt.savefig("results/figures/q3_" + colonne + ".png")
+    plt.close()
 
-variables = numeriques + categorielles
+# 3. Reference : la moyenne de l'apprentissage (TP, etape 2).
+reference = [y_tr.mean()] * len(y_te)
 
-predictions = []
+# 4. Ajuster et predire (TP, etape 3 ; cours, p. 19).
+modele = LinearRegression()
+modele.fit(X_tr, y_tr)
+pred_tr = modele.predict(X_tr)
+pred_te = modele.predict(X_te)
+print("Coefficients :", dict(zip(colonnes, modele.coef_)))
+print("Ordonnee a l'origine :", modele.intercept_)
 
-# Validation chronologique glissante
-for _, evenement in df.iterrows():
+# 5. Evaluation (cours Evaluer un modele, p. 25).
+def mesurer(y, prediction):
+    mae = mean_absolute_error(y, prediction)
+    rmse = mean_squared_error(y, prediction) ** 0.5
+    r2 = r2_score(y, prediction)
+    return mae, rmse, r2
 
-    date_prevision = (
-        evenement["date"]
-        - pd.DateOffset(months=3)
-    )
+mae, rmse, r2 = mesurer(y_te, pred_te)
+mae_tr, rmse_tr, r2_tr = mesurer(y_tr, pred_tr)
+mae_ref, rmse_ref, r2_ref = mesurer(y_te, reference)
+metrics = pd.DataFrame([
+    ["apprentissage", len(train), mae_tr, rmse_tr, r2_tr],
+    ["test", len(test), mae, rmse, r2],
+    ["reference_test", len(test), mae_ref, rmse_ref, r2_ref]
+], columns=["jeu", "effectif", "MAE", "RMSE", "R2"])
+print("\nQ3 - Performances")
+print(metrics.round(3).to_string(index=False))
+print("Reduction MAE (%) :", round(100 * (1 - mae / mae_ref), 2))
+metrics.to_csv("results/metrics/q3_performance.csv", index=False)
 
-    train = df[df["date"] < date_prevision]
+# Les predictions brutes servent a l'evaluation ; ne pas cacher les erreurs.
+resultats = test[["evenement_id", "date", "genre", "capacite", "billets_vendus"]].copy()
+resultats = resultats.rename(columns={"billets_vendus": "ventes_reelles"})
+resultats["date_prevision"] = resultats["date"] - pd.DateOffset(months=3)
+resultats["ventes_predites"] = pred_te
+resultats["baseline"] = reference
+# Convention : positif = surestimation ; negatif = sous-estimation.
+resultats["erreur"] = resultats["ventes_predites"] - resultats["ventes_reelles"]
+resultats["erreur_absolue"] = resultats["erreur"].abs()
+resultats["hors_capacite"] = (resultats["ventes_predites"] < 0) | (resultats["ventes_predites"] > resultats["capacite"])
+print("Predictions hors capacite :", resultats["hors_capacite"].sum())
+resultats.to_csv("results/metrics/q3_predictions.csv", index=False)
 
-    # Minimum d'observations pour entraîner le modèle
-    if len(train) < 35:
-        continue
-
-    preprocessing = ColumnTransformer([
-        (
-            "numeriques",
-            make_pipeline(
-                SimpleImputer(strategy="median"),
-                StandardScaler()
-            ),
-            numeriques
-        ),
-        (
-            "categories",
-            OneHotEncoder(handle_unknown="ignore"),
-            categorielles
-        )
-    ])
-
-    modele = make_pipeline(
-        preprocessing,
-        Ridge(alpha=1.0)
-    )
-
-    modele.fit(
-        train[variables],
-        train["taux_remplissage"]
-    )
-
-    X_test = pd.DataFrame([evenement])[variables]
-
-    remplissage = modele.predict(X_test)[0]
-
-    # Empêcher les prédictions impossibles
-    remplissage = np.clip(remplissage, 0, 1)
-
-    prediction = remplissage * evenement["capacite"]
-
-    # Modèle naïf de comparaison
-    baseline = (
-        train["taux_remplissage"].mean()
-        * evenement["capacite"]
-    )
-
-    predictions.append({
-        "evenement_id": evenement["evenement_id"],
-        "date": evenement["date"],
-        "date_prevision": date_prevision,
-        "genre": evenement["genre"],
-        "ventes_reelles": evenement["billets_vendus"],
-        "ventes_predites": prediction,
-        "baseline": baseline,
-        "n_train": len(train)
-    })
-
-resultats = pd.DataFrame(predictions)
-
-resultats["erreur"] = (
-    resultats["ventes_predites"]
-    - resultats["ventes_reelles"]
-)
-
-resultats["erreur_absolue"] = (
-    resultats["erreur"].abs()
-)
-
-y = resultats["ventes_reelles"]
-pred = resultats["ventes_predites"]
-
-mae = mean_absolute_error(y, pred)
-rmse = np.sqrt(mean_squared_error(y, pred))
-r2 = r2_score(y, pred)
-
-mae_baseline = mean_absolute_error(
-    y, resultats["baseline"]
-)
-
-metrics = pd.DataFrame([{
-    "evenements_testes": len(resultats),
-    "MAE": mae,
-    "RMSE": rmse,
-    "R2": r2,
-    "MAE_baseline": mae_baseline,
-    "amelioration_pct": (
-        1 - mae / mae_baseline
-    ) * 100
-}])
-
-print("\n=== Q3 : PERFORMANCE GLOBALE ===")
-print(metrics.to_string(index=False))
-
-metrics.to_csv(
-    METRICS / "q3_performance.csv",
-    index=False
-)
-
-resultats.to_csv(
-    METRICS / "q3_predictions.csv",
-    index=False
-)
-
-# Q4 : analyse des erreurs par genre
-genres = resultats.groupby("genre").agg(
-    effectif=("erreur", "count"),
-    MAE=("erreur_absolue", "mean"),
-    biais=("erreur", "mean"),
-    RMSE=("erreur", lambda x: np.sqrt((x**2).mean()))
-)
-
-genres = genres.sort_values(
-    "MAE", ascending=False
-)
-
-print("\n=== Q4 : PERFORMANCE PAR GENRE ===")
-print(genres)
-
-genres.to_csv(
-    METRICS / "q4_erreurs_genres.csv"
-)
-
-# Graphique Q3 : ventes réelles et prédites
-plt.figure(figsize=(12, 6))
-
-plt.plot(
-    resultats["date"],
-    y,
-    marker="o",
-    label="Ventes réelles"
-)
-
-plt.plot(
-    resultats["date"],
-    pred,
-    marker="o",
-    label="Prévisions"
-)
-
-plt.ylabel("Billets vendus")
-plt.title("Prévisions réalisées trois mois avant")
+# Graphique Q3 : predictions et ventes observees.
+plt.figure(figsize=(10, 5))
+plt.plot(resultats["date"], resultats["ventes_reelles"], marker="o", label="Ventes reelles")
+plt.plot(resultats["date"], resultats["ventes_predites"], marker="o", label="Previsions")
+plt.ylabel("Billets")
+plt.title("Q3 - Ventes reelles et previsions")
 plt.legend()
 plt.xticks(rotation=30)
 plt.tight_layout()
-
-plt.savefig(
-    FIGURES / "q3_predictions.png",
-    dpi=200
-)
-
+plt.savefig("results/figures/q3_predictions.png")
 plt.close()
 
-# Graphique Q4 : erreur par genre
-plt.figure(figsize=(10, 6))
-
-genres["MAE"].sort_values().plot(kind="barh")
-
-plt.xlabel("Erreur absolue moyenne en billets")
-plt.title("Fiabilité des prévisions selon le genre")
+# Graphique des residus (cours regression, p. 18).
+plt.figure()
+plt.scatter(pred_te, y_te - pred_te)
+plt.axhline(0, linestyle="--")
+plt.xlabel("Ventes predites")
+plt.ylabel("Residu (reel - predit)")
+plt.title("Q3 - Residus sur le test")
 plt.tight_layout()
-
-plt.savefig(
-    FIGURES / "q4_mae_genres.png",
-    dpi=200
-)
-
+plt.savefig("results/figures/q3_residus.png")
 plt.close()
 
-# Graphique Q4 : biais par genre
-plt.figure(figsize=(10, 6))
+# Q4. Comparer les erreurs par genre sur le MEME test, sans reentrainer.
+# groupby et moyenne : TP analyse exploratoire ; MAE/RMSE : cours evaluation.
+genres = []
+for genre, groupe in resultats.groupby("genre"):
+    reel = groupe["ventes_reelles"]
+    predit = groupe["ventes_predites"]
+    genres.append([
+        genre, len(groupe), mean_absolute_error(reel, predit),
+        mean_squared_error(reel, predit) ** 0.5,
+        groupe["erreur"].mean(),
+        (groupe["erreur"] > 0).sum(), (groupe["erreur"] < 0).sum()
+    ])
 
-genres["biais"].sort_values().plot(kind="barh")
+scores = pd.DataFrame(genres, columns=["genre", "effectif", "MAE", "RMSE", "biais", "surestimations", "sous_estimations"])
+scores = scores.sort_values("MAE", ascending=False)
+print("\nQ4 - Erreurs par genre")
+print(scores.round(2).to_string(index=False))
+scores.to_csv("results/metrics/q4_erreurs_genres.csv", index=False)
 
+plt.figure()
+plt.barh(scores["genre"], scores["MAE"])
+plt.xlabel("Erreur absolue moyenne (billets)")
+plt.title("Q4 - MAE par genre")
+plt.tight_layout()
+plt.savefig("results/figures/q4_mae_genres.png")
+plt.close()
+
+plt.figure()
+plt.barh(scores["genre"], scores["biais"])
 plt.axvline(0, linestyle="--")
-plt.xlabel("Biais moyen en billets")
-plt.title("Surestimation et sous-estimation des ventes")
+plt.xlabel("Erreur moyenne (predit - reel, billets)")
+plt.title("Q4 - Surestimation et sous-estimation")
 plt.tight_layout()
-
-plt.savefig(
-    FIGURES / "q4_biais_genres.png",
-    dpi=200
-)
-
+plt.savefig("results/figures/q4_biais_genres.png")
 plt.close()
-
-print("\nQ3 et Q4 terminées.")
