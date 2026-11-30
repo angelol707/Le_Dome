@@ -1,0 +1,148 @@
+
+============================================================
+AUDIT : Événements
+============================================================
+
+Dimensions :
+(98, 8)
+
+Premières observations :
+  evenement_id      genre  ...  billets_vendus        date
+0        EV320        rap  ...          4923.0  2025-11-20
+1        EV370  spectacle  ...          6051.0  2026-06-08
+2        EV377      sport  ...          5221.0  2026-07-06
+3        EV362        rap  ...          6203.0  2026-05-07
+4        EV394      sport  ...          7196.0  2026-09-12
+
+[5 rows x 8 columns]
+
+Types des variables :
+evenement_id             str
+genre                    str
+jour_semaine             str
+capacite               int64
+prix_moyen_eur       float64
+notoriete_artiste    float64
+billets_vendus       float64
+date                     str
+dtype: object
+
+Valeurs manquantes :
+evenement_id         0
+genre                0
+jour_semaine         0
+capacite             0
+prix_moyen_eur       0
+notoriete_artiste    2
+billets_vendus       0
+date                 0
+dtype: int64
+
+Doublons exacts :
+2
+
+Statistiques descriptives :
+                  count unique          top  ...     50%      75%      max
+evenement_id         98     96        EV340  ...     NaN      NaN      NaN
+genre                98      6  concert pop  ...     NaN      NaN      NaN
+jour_semaine         98      6          sam  ...     NaN      NaN      NaN
+capacite           98.0    NaN          NaN  ...  9800.0  15800.0  15800.0
+prix_moyen_eur     98.0    NaN          NaN  ...  73.115  90.5175   137.08
+notoriete_artiste  96.0    NaN          NaN  ...    33.5    56.75    100.0
+billets_vendus     98.0    NaN          NaN  ...  5567.0   6500.0  10179.0
+date                 98     96   2026-02-08  ...     NaN      NaN      NaN
+
+[8 rows x 11 columns]
+
+Nombre de valeurs distinctes :
+evenement_id         96
+genre                 6
+jour_semaine          6
+capacite              3
+prix_moyen_eur       95
+notoriete_artiste    52
+billets_vendus       91
+date                 96
+dtype: int64
+
+============================================================
+AUDIT : Billets
+============================================================
+
+Dimensions :
+(820, 12)
+
+Premières observations :
+  billet_id evenement_id  ... deja_venu revient_saison_suivante
+0  BL600680        EV369  ...       non                     oui
+1  BL600471        EV386  ...       non                     non
+2  BL600421        EV313  ...       non                     non
+3  BL600643        EV342  ...       non                     non
+4  BL600447        EV388  ...       oui                     oui
+
+[5 rows x 12 columns]
+
+Types des variables :
+billet_id                      str
+evenement_id                   str
+zone                           str
+prix_paye_eur              float64
+achat_jours_avant          float64
+arrivee_min_avant          float64
+x_salle_m                  float64
+y_salle_m                  float64
+conso_bar_eur              float64
+age                        float64
+deja_venu                      str
+revient_saison_suivante        str
+dtype: object
+
+Valeurs manquantes :
+billet_id                   0
+evenement_id                0
+zone                        0
+prix_paye_eur               0
+achat_jours_avant           0
+arrivee_min_avant           0
+x_salle_m                   0
+y_salle_m                   0
+conso_bar_eur              16
+age                        19
+deja_venu                   0
+revient_saison_suivante     0
+dtype: int64
+
+Doublons exacts :
+120
+
+Statistiques descriptives :
+                         count unique         top  ...     50%     75%     max
+billet_id                  820    700    BL600421  ...     NaN     NaN     NaN
+evenement_id               820     94       EV340  ...     NaN     NaN     NaN
+zone                       820      4  gradin bas  ...     NaN     NaN     NaN
+prix_paye_eur            820.0    NaN         NaN  ...  69.575    91.2  174.13
+achat_jours_avant        820.0    NaN         NaN  ...    35.0    56.0   187.0
+arrivee_min_avant        820.0    NaN         NaN  ...    39.0    56.0   121.0
+x_salle_m                820.0    NaN         NaN  ...     0.2  17.075    61.8
+y_salle_m                820.0    NaN         NaN  ...    0.15   17.35    61.3
+conso_bar_eur            804.0    NaN         NaN  ...   5.955  9.3975   35.76
+age                      801.0    NaN         NaN  ...    34.0    43.0    82.0
+deja_venu                  820      2         non  ...     NaN     NaN     NaN
+revient_saison_suivante    820      2         oui  ...     NaN     NaN     NaN
+
+[12 rows x 11 columns]
+
+Nombre de valeurs distinctes :
+billet_id                  700
+evenement_id                94
+zone                         4
+prix_paye_eur              654
+achat_jours_avant          126
+arrivee_min_avant          109
+x_salle_m                  495
+y_salle_m                  493
+conso_bar_eur              505
+age                         59
+deja_venu                    2
+revient_saison_suivante      2
+dtype: int64
