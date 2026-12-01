@@ -1,0 +1,4 @@
+jeu,effectif,exactitude,non_consommateurs,non_consommateurs_reperes
+apprentissage,459,0.8976034858387799,47,0
+test,198,0.898989898989899,20,0
+reference_test,198,0.898989898989899,20,0

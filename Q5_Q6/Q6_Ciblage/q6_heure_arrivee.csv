@@ -1,0 +1,5 @@
+arrivee,billets,consommateurs,part_qui_consomme
+apres le debut,29,21,0.7241379310344828
+0 a 30 min avant,220,198,0.9
+31 a 60 min avant,310,273,0.8806451612903226
+plus de 60 min avant,127,122,0.9606299212598425
