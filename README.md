@@ -1,24 +1,63 @@
 # Le_Dome
-## Q2 — Elasticite-prix
+## Q2 — Une hausse de 10 % du prix changerait-elle les ventes ?
 
-Methode : regression logarithmique multiple avec
-controle de la capacite, de la notoriete, du genre
-et du jour de la semaine.
+**Question métier.** Le comité affirme qu'augmenter le prix moyen de 10 %
+ne changerait rien aux ventes. Les données permettent-elles de le soutenir ?
 
-Le modele log-log permet d'interpreter directement
-le coefficient du prix comme une elasticite.
+**Méthode.** Analyse exploratoire (cours Analyse exploratoire p. 8-16), puis
+régression linéaire multiple `LinearRegression` du taux de remplissage
+(cours Régression p. 9-10 et 19), évaluée par validation croisée à 5 tours
+(cours Évaluer un modèle p. 25 et 27-28). La cible est le taux de remplissage,
+pour comparer des salles de capacités différentes. Les variables sont le prix
+moyen, la notoriété, la capacité et le genre. La régression convient car la
+cible est numérique et le coefficient du prix se lit directement :
+« +1 € de prix, x points de remplissage ».
 
-Sur 92 evenements complets :
-- Elasticite estimee : -0,164.
-- P-value : 0,00145.
-- Intervalle de confiance : [-0,265 ; -0,063].
-- Hausse tarifaire de 10 % :
-  ventes simulees -1,55 %, chiffre d'affaires +8,30 %.
+**Exploration.** 92 événements exploitables. Le prix va de 18 à 137 €
+(médiane 72 €). Le remplissage passe de 69 % pour le quart le moins cher
+à 51-55 % pour les deux quarts les plus chers, et la corrélation
+prix / remplissage vaut -0,29. Mais le sport est à la fois le genre le moins cher (41 € contre 74 à
+81 €) et le mieux rempli (68 %) : le prix seul mélange l'effet du prix et
+celui du genre.
 
-Recommandation : tester une hausse tarifaire progressive.
+**Régression.** Seul, le prix vaut -0,21 point de remplissage par euro.
+À côté de la notoriété, de la capacité et du genre, il tombe à **-0,11 point
+par euro** : comme dans le cours (p. 19), un coefficient n'a de sens qu'en
+présence des autres variables. Sans les 6 événements complets, dont la
+demande est plafonnée par la capacité (cours p. 16), il vaut -0,09.
 
-Limites : association non causale, unites a confirmer
-et absence d'experimentation tarifaire controlee.
+**Évaluation (validation croisée, 5 tours).**
+
+| Modèle | MAE (points) | RMSE (points) | R² |
+|---|---:|---:|---:|
+| Avec le prix | 9,3 ± 1,4 | 11,7 ± 1,5 | 0,57 |
+| Sans le prix | 9,3 ± 1,0 | 11,8 ± 0,9 | 0,59 |
+| Moyenne de référence | 16,4 ± 2,5 | 20,1 ± 2,6 | -0,12 |
+
+- Le coefficient du prix est **négatif aux 5 tours** : de -0,09 à -0,17 point
+  par euro. L'effet va toujours dans le même sens.
+- Retirer le prix ne change pas l'erreur : le prix n'améliore pas la
+  prévision du remplissage, contrairement à la notoriété et au genre.
+- Les résidus ne dessinent ni courbe ni entonnoir (cours p. 18).
+
+**Traduction d'une hausse de 10 %** (environ +7 € par billet) :
+entre -70 et -129 billets par événement, soit **-1,2 % à -2,3 % des ventes**
+(-88 billets, -1,5 % avec l'effet moyen). Après la hausse, 4 % des événements
+dépasseraient le prix le plus haut observé : pour eux, le modèle sort de son
+domaine (cours p. 10).
+
+**Réponse au comité.** L'affirmation est fausse sur le principe : chaque
+modèle trouve qu'un prix plus élevé s'accompagne d'un remplissage plus faible.
+Elle est presque vraie en pratique : l'effet est d'environ 1,5 % des billets,
+trop faible pour améliorer la prévision des ventes.
+
+**Limites.** 92 événements seulement. Données observées et non
+expérimentation tarifaire : c'est une association, pas un effet causal.
+Écart non expliqué entre les ventes totales (532 000) et les
+180 000 entrées annoncées.
+
+Code : `src/q2/` (lancement : `python -m src.q2.main`) ; tests : `tests/test_q2_*.py`.
+Figures : `results/figures/q2_*.png` ; chiffres : `results/metrics/q2_*`.
 
 ## Q3 — Prévision des ventes à trois mois
 
