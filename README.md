@@ -163,3 +163,57 @@ Le sport et le rock sont mieux prédits sur ce test, mais cela ne démontre
 pas une performance stable sur toutes les saisons.
 
 Exécution depuis la racine du dépôt : `python src/q3_q4_prevision.py`.
+
+## Q7 — Segmentation des spectateurs
+
+### Méthode retenue et justification
+
+**Préparation des données :**
+
+Suppression de 120 doublons sur les 820 lignes réduisant la base réelle à 700 billets. Imputation des valeurs manquantes sur la médiane et centrage-réduction des 5 variables comportementales continues (`prix_paye_eur`, `achat_jours_avant`, `arrivee_min_avant`, `conso_bar_eur`, `age`). Les variables qualitatives (`zone`, `deja_venu`, `revient_saison_suivante`) sont gardées en variables illustratives pour éviter qu’un découpage géographique par zone ne masque les comportements d’achat.
+
+**Algorithme :**
+
+Clustering non supervisé K-Means. L’absence d’étiquette de groupe impose une approche non supervisée et K-Means permet d’isoler des profils types directement interprétables sur des données standardisées.
+
+**Choix du nombre de groupes (k = 4) :**
+
+L’analyse de la courbe du coude et du coeff de silhouette (maximum local à 0.187 pour k = 4) fait ressortir quatre types de public distincts :
+
+| Profil de public | Part des billets | Prix moyen billet | Délai d'achat | Arrivée avant début | Dépense bar | Âge moyen | Fidélité (revient N+1) | Zone principale |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1. Dernière minute / Plein tarif | 42,4 % (297) | 78,20 € | 30,7 j | 22,9 min | 4,55 € | 32,7 ans | 57,6 % | Gradin bas / haut |
+| 2. Public familial / Ponctuel | 32,7 % (229) | 61,08 € | 29,1 j | 59,9 min | 7,10 € | 37,2 ans | 60,7 % | Gradin bas / fosse |
+| 3. Fans anticipés | 18,3 % (128) | 67,00 € | 93,0 j | 40,1 min | 5,35 € | 33,8 ans | 58,6 % | Toutes zones (hors loge) |
+| 4. VIP / Loges & Bar | 6,6 % (46) | 66,03 € | 35,6 j | 38,6 min | 27,98 € | 35,0 ans | 71,7 % | Loge (97,8 %) |
+
+1. Les acheteurs de dernière minute : jeune (32,7 ans en moyenne), achète tard au prix fort (78,20 €), arrive peu avant le début (23 minutes) et ne consomme quasiment pas au bar.
+2. Le public familial et ponctuel : le segment le plus âgé (37,2 ans), sensible au tarif (61,08 €), très prévoyant le jour J (arrive 1 h en avance) et fidèle (60,7 %).
+3. Les fans anticipés : des spectateurs qui réservent trois mois avant la séance (93 jours), dès l'ouverture des ventes, à un tarif intermédiaire (67,00 €).
+4. Les VIP des loges : un public restreint placé en loge à 97,8 %, qui dépense 4 à 6 fois plus au bar que le reste de la salle (27,98 €) et revient le plus souvent la saison suivante (71,7 %).
+
+## Q8 — Leviers commerciaux et moteur de la billetterie
+
+### 1. Quel levier pour chaque profil ?
+
+- **Dernière minute / Plein tarif — Rien** : ce segment achète déjà au tarif maximum (78,20 €) sans incitation et ne compense pas au bar (4,55 €). Lui offrir une remise dégraderait directement la marge.
+- **Public familial / Ponctuel — Offre famille** : segment le plus sensible au prix (61,08 €) et le plus âgé (37,2 ans), qui vient tôt sur site. Un pack famille sécurise ce gros volume de spectateurs et soutient une consommation bar correcte (7,10 €).
+- **Fans anticipés — Avant-première** : réservant en moyenne 93 jours à l'avance, ce groupe est idéal pour amorcer le remplissage dès l'ouverture de la billetterie et sécuriser la trésorerie.
+- **VIP / Loges & Bar — Abonnement** : avec le meilleur taux de rétention (71,7 %) et 26,0 % du chiffre d'affaires bar généré par seulement 6,6 % du public, l'enjeu est de verrouiller leur récurrence avec un abonnement ou une carte privilège.
+
+### 2. Lequel fait vivre la billetterie ?
+
+- **Le segment « Dernière minute / Plein tarif »** : en croisant l'effectif et le panier moyen, il génère à lui seul 47,6 % du chiffre d'affaires billetterie (23 225 € sur 48 825 €), devant le public familial (28,7 %), les fans anticipés (17,6 %) et les VIP (6,2 %).
+- **En synthèse économique** : la billetterie vit grâce aux acheteurs plein tarif de dernière minute, tandis que la restauration vit en grande partie grâce aux VIP des loges (qui pèsent 26,0 % des recettes bar malgré leur faible effectif).
+
+### 3. Choix du modèle et comparaison
+
+Choix de modèle : régression linéaire car on essaye de prédire un comportement.
+
+On a aussi testé KNN, mais pour classifier nous avons utilisé une régression logistique car c’est le plus pertinent :
+
+| Modèle | Accuracy | Precision | Recall | F1 |
+| :--- | :---: | :---: | :---: | :---: |
+| Decision Tree | 0.59 | 0.63 | 0.59 | 0.59 |
+| Logistic Regression | **0.70** | **0.72** | **0.70** | **0.69** |
+| Random Forest | 0.70 | 0.69 | 0.70 | 0.68 |
