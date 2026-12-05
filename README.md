@@ -1,2 +1,128 @@
-Question 1 :
-la notoriété et le jour de l'evenement ont important mais le jour l'emporte
+# Le_Dome
+## Q2 — Une hausse de 10 % du prix changerait-elle les ventes ?
+
+**Question métier.** Le comité affirme qu'augmenter le prix moyen de 10 %
+ne changerait rien aux ventes. Les données permettent-elles de le soutenir ?
+
+**Méthode.** Analyse exploratoire (cours Analyse exploratoire p. 8-16), puis
+régression linéaire multiple `LinearRegression` du taux de remplissage
+(cours Régression p. 9-10 et 19), évaluée par validation croisée à 5 tours
+(cours Évaluer un modèle p. 25 et 27-28). La cible est le taux de remplissage,
+pour comparer des salles de capacités différentes. Les variables sont le prix
+moyen, la notoriété, la capacité et le genre. La régression convient car la
+cible est numérique et le coefficient du prix se lit directement :
+« +1 € de prix, x points de remplissage ».
+
+**Exploration.** 92 événements exploitables. Le prix va de 18 à 137 €
+(médiane 72 €). Le remplissage passe de 69 % pour le quart le moins cher
+à 51-55 % pour les deux quarts les plus chers, et la corrélation
+prix / remplissage vaut -0,29. Mais le sport est à la fois le genre le moins cher (41 € contre 74 à
+81 €) et le mieux rempli (68 %) : le prix seul mélange l'effet du prix et
+celui du genre.
+
+**Régression.** Seul, le prix vaut -0,21 point de remplissage par euro.
+À côté de la notoriété, de la capacité et du genre, il tombe à **-0,11 point
+par euro** : comme dans le cours (p. 19), un coefficient n'a de sens qu'en
+présence des autres variables. Sans les 6 événements complets, dont la
+demande est plafonnée par la capacité (cours p. 16), il vaut -0,09.
+
+**Évaluation (validation croisée, 5 tours).**
+
+| Modèle | MAE (points) | RMSE (points) | R² |
+|---|---:|---:|---:|
+| Avec le prix | 9,3 ± 1,4 | 11,7 ± 1,5 | 0,57 |
+| Sans le prix | 9,3 ± 1,0 | 11,8 ± 0,9 | 0,59 |
+| Moyenne de référence | 16,4 ± 2,5 | 20,1 ± 2,6 | -0,12 |
+
+- Le coefficient du prix est **négatif aux 5 tours** : de -0,09 à -0,17 point
+  par euro. L'effet va toujours dans le même sens.
+- Retirer le prix ne change pas l'erreur : le prix n'améliore pas la
+  prévision du remplissage, contrairement à la notoriété et au genre.
+- Les résidus ne dessinent ni courbe ni entonnoir (cours p. 18).
+
+**Traduction d'une hausse de 10 %** (environ +7 € par billet) :
+entre -70 et -129 billets par événement, soit **-1,2 % à -2,3 % des ventes**
+(-88 billets, -1,5 % avec l'effet moyen). Après la hausse, 4 % des événements
+dépasseraient le prix le plus haut observé : pour eux, le modèle sort de son
+domaine (cours p. 10).
+
+**Réponse au comité.** L'affirmation est fausse sur le principe : chaque
+modèle trouve qu'un prix plus élevé s'accompagne d'un remplissage plus faible.
+Elle est presque vraie en pratique : l'effet est d'environ 1,5 % des billets,
+trop faible pour améliorer la prévision des ventes.
+
+**Limites.** 92 événements seulement. Données observées et non
+expérimentation tarifaire : c'est une association, pas un effet causal.
+Écart non expliqué entre les ventes totales (532 000) et les
+180 000 entrées annoncées.
+
+Code : `src/q2/` (lancement : `python -m src.q2.main`) ; tests : `tests/test_q2_*.py`.
+Figures : `results/figures/q2_*.png` ; chiffres : `results/metrics/q2_*`.
+
+## Q3 — Prévision des ventes à trois mois
+
+**Question métier.** Estimer le nombre de billets vendus avant un événement.
+
+**Méthode.** Régression linéaire multiple (`LinearRegression`), cours de
+régression p. 19 et TP étapes 2, 3 et 6. La cible est `billets_vendus` ;
+les entrées sont `capacite` et `notoriete_artiste`. Elles décrivent l'événement
+sans utiliser ses ventes finales. Le prix moyen est écarté car sa disponibilité
+à trois mois n'est pas démontrée. Les jours sont écartés car leur fiabilité
+est incertaine. La notoriété et la capacité sont supposées connues à trois mois.
+La régression convient car la cible est numérique et les coefficients sont
+interprétables. Le modèle de référence prédit la moyenne d'apprentissage.
+
+**Préparation et validation.** 92 événements complets sur 96 nettoyés :
+3 ventes incohérentes et 1 autre événement sans notoriété sont exclus.
+Le TP utilise un partage aléatoire 70/30 ; ici, le dernier 30 % est réservé
+au test et les 20 événements dans la période intermédiaire sont écartés
+pour respecter l'horizon métier de trois mois. L'apprentissage utilise
+44 événements du 01/09/2025 au 24/02/2026 ; le test utilise 28 événements
+du 27/05/2026 au 16/09/2026. Aucune vente postérieure au 27/02/2026
+n'entre dans l'apprentissage. Ce découpage est une adaptation du sujet,
+pas un nouvel algorithme. MAE, RMSE, R² et graphique des résidus sont
+les outils du cours. Les scores portent sur les prédictions brutes.
+
+| Jeu | MAE (billets) | RMSE (billets) | R² |
+|---|---:|---:|---:|
+| Apprentissage | 881 | 1076 | 0,547 |
+| Test | 827 | 1000 | 0,692 |
+| Moyenne de référence (test) | 1390 | 1804 | -0,004 |
+
+Équation estimée : ventes = 1845,84 + 0,21247 × capacité + 38,37643 × notoriété.
+À capacité identique, 10 points de notoriété supplémentaires sont associés
+à environ 384 billets de plus. Ce n'est pas un effet causal.
+
+**Recommandation.** Utiliser le modèle comme aide à la prévision, avec une
+erreur absolue moyenne historique de 827 billets (40,48 % de moins que la
+référence). Vérifier que la capacité et la notoriété sont disponibles à J-3 mois.
+Deux prévisions dépassent la capacité : vérifier ces cas et ne jamais
+annoncer davantage de billets que de places. La RMSE ou la MAE ne constitue
+pas un intervalle de prévision garanti. Les dates, unités et faible effectif
+limitent la généralisation ; aucun gain en euros n'est démontré.
+
+## Q4 — Fiabilité des prévisions par genre
+
+**Méthode.** Sur les mêmes 28 prédictions de test, sans réentraîner le modèle,
+calculer l'effectif, la MAE, la RMSE et la moyenne des erreurs signées
+(prédit moins réel) avec les métriques du cours d'évaluation p. 25 et les
+comparaisons par groupe du TP d'analyse exploratoire. Compter aussi les
+surestimations et sous-estimations pour distinguer biais et erreur absolue.
+
+| Genre | Effectif | MAE (billets) | Biais (billets) |
+|---|---:|---:|---:|
+| Humour | 3 | 1252 | -629 |
+| Spectacle | 4 | 1145 | -628 |
+| Rap | 3 | 941 | +941 |
+| Concert pop | 5 | 890 | +628 |
+| Rock | 9 | 602 | +62 |
+| Sport | 4 | 534 | -229 |
+
+**Recommandation.** Vérifier en priorité les prévisions d'humour et de
+spectacle, qui présentent les plus grandes erreurs absolues. Sur le test,
+les trois événements rap sont surestimés : signaler ce risque aux producteurs.
+Ne pas appliquer de correction systématique à partir de si petits effectifs.
+Le sport et le rock sont mieux prédits sur ce test, mais cela ne démontre
+pas une performance stable sur toutes les saisons.
+
+Exécution depuis la racine du dépôt : `python src/q3_q4_prevision.py`.
