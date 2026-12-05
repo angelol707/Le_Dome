@@ -1,4 +1,41 @@
 # Le_Dome
+## Q1 — Quels facteurs influencent le taux de remplissage ?
+
+**Question métier.** Identifier les variables qui expliquent le mieux
+pourquoi certains événements remplissent mieux la salle que d'autres.
+
+**Méthode.** Analyse exploratoire des corrélations, puis arbre de décision
+(`DecisionTreeClassifier`) et régression logistique (`LogisticRegression`)
+évalués par validation croisée à 5 tours stratifiée. La cible est une
+classification en trois classes : Faible (< 55 %), Moyen (55–75 %), Élevé
+(> 75 %). Les variables sont la notoriété de l'artiste, le genre, le jour
+de la semaine, la capacité et le prix moyen.
+
+**Exploration.** 92 événements exploitables. La notoriété est corrélée
+positivement au taux de remplissage. Le vendredi et le samedi affichent
+les volumes de billets les plus élevés. Le sport présente le meilleur
+taux de remplissage moyen malgré un prix plus bas.
+
+**Comparaison des modèles (validation croisée, 5 tours).**
+
+| Modèle | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 0,70 | 0,72 | 0,70 | 0,69 |
+| Random Forest | 0,70 | 0,69 | 0,70 | 0,68 |
+| Decision Tree | 0,59 | 0,63 | 0,59 | 0,59 |
+| KNN | 0,58 | 0,60 | 0,58 | 0,56 |
+
+**Résultat.** La notoriété de l'artiste est la variable la plus influente,
+suivie du genre et du jour de la semaine. La régression logistique obtient
+le meilleur F1 (0,69) et est retenue comme modèle final.
+
+**Recommandation.** Utiliser le script `modelprediction.py` pour simuler
+le taux de remplissage, les revenus bar estimés et le dispositif d'accueil
+recommandé pour tout nouvel événement.
+
+Code : `modelprediction.py` (lancement : `python modelprediction.py`).
+Notebook : `reponse_question.ipynb`.
+
 ## Q2 — Une hausse de 10 % du prix changerait-elle les ventes ?
 
 **Question métier.** Le comité affirme qu'augmenter le prix moyen de 10 %
